@@ -3,6 +3,10 @@
   --line2: #d8d8d4; --accent: #2f6fde; --accent-2: #4f8cf0; --accent-bg: #eaf1fd; --danger: #d93a32; --ok: #2e9d5b;
   --code: #f3f3f0; --hover: #f0f0ed; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 2px 8px rgba(0,0,0,.04);
   --shadow-h: 0 2px 4px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.08); --radius: 12px; --top-h: 58px;
+  /* 表格：表头淡淡的主题色，隔行极浅的底色 */
+  --th-bg: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  --stripe: color-mix(in srgb, var(--fg) 2.5%, var(--surface));
+  --row-hover: color-mix(in srgb, var(--accent) 5%, var(--surface));
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -143,10 +147,11 @@ a:hover { text-decoration: underline; }
   border: 1px solid var(--line); border-radius: 10px; max-width: 100%; width: max-content; }
 .md th, .md td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 8px 12px; vertical-align: top; }
 .md tr > :last-child { border-right: 0; } .md tbody tr:last-child td { border-bottom: 0; }
-.md th { background: var(--bg2); color: var(--fg); font-weight: 600; text-align: left; }
-.md tbody tr:hover td { background: var(--hover); }
+.md th { background: var(--th-bg); color: var(--fg); font-weight: 600; text-align: left; }
+.md tbody tr:nth-child(even) td { background: var(--stripe); }
+.md tbody tr:hover td { background: var(--row-hover); }
 .th-float { position: fixed; z-index: 9; overflow: hidden; pointer-events: none; font-size: 14px; line-height: 1.85;
-  border: 1px solid var(--line); border-bottom: 0; background: var(--bg2); box-shadow: 0 3px 8px rgba(0,0,0,.08); }
+  border: 1px solid var(--line); border-bottom: 0; background: var(--th-bg); box-shadow: 0 3px 8px rgba(0,0,0,.08); }
 .md .th-float table, .th-float table { display: table; margin: 0; border: 0; border-radius: 0; overflow: visible;
   max-width: none; table-layout: fixed; }
 .th-float th, .th-float td { box-sizing: border-box; }
