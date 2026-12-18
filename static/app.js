@@ -149,6 +149,7 @@ async function renderMd(el, md, articlePath) {
     if (used[id]) id += "-" + used[id]++; else used[id] = 1;
     h.id = id;
   });
+  setupStickyHeads(el);
   const nodes = [...el.querySelectorAll("pre.mermaid")];
   if (nodes.length) {
     try { await loadMermaid(); }
@@ -161,6 +162,57 @@ async function renderMd(el, md, articlePath) {
   }
 }
 $("#lightbox").onclick = () => $("#lightbox").classList.add("hidden");
+
+// ---------- 表头吸顶：表格滚到顶栏下方时，浮出一份表头副本，直到表格结束 ----------
+// 表格本身是横向滚动容器（overflow: auto），CSS sticky 在里面不生效，所以用副本跟随。
+const stickyTables = new Set();
+function setupStickyHeads(el) {
+  el.querySelectorAll("table").forEach((t) => {
+    const head = t.tHead;
+    if (!head || !head.rows.length) return;
+    const f = document.createElement("div");
+    f.className = "md th-float hidden";
+    const ct = document.createElement("table");
+    ct.appendChild(head.cloneNode(true));
+    f.appendChild(ct);
+    document.body.appendChild(f);
+    stickyTables.add({ t, head, f, ct });
+  });
+  updateStickyHeads();
+}
+function updateStickyHeads() {
+  const bar = document.querySelector(".top");
+  const barBottom = Math.max(0, bar ? bar.getBoundingClientRect().bottom : 0);
+  for (const s of stickyTables) {
+    const { t, head, f, ct } = s;
+    if (!t.isConnected) { f.remove(); stickyTables.delete(s); continue; }
+    const pane = t.closest(".pane");   // 编辑页预览区自己滚动
+    const pin = pane ? Math.max(barBottom, pane.getBoundingClientRect().top) : barBottom;
+    const r = t.getBoundingClientRect(), h = head.getBoundingClientRect().height;
+    // 文章页：表格尾部会把表头副本推走；预览区：滑到不够放时直接隐藏
+    const show = r.width > 0 && r.top < pin && (pane ? r.bottom - h > pin : r.bottom > pin);
+    f.classList.toggle("hidden", !show);
+    if (!show) continue;
+    const src = head.querySelectorAll("th, td"), dst = ct.querySelectorAll("th, td");
+    src.forEach((c, i) => {
+      if (!dst[i]) return;
+      const w = c.getBoundingClientRect().width + "px";
+      dst[i].style.width = dst[i].style.minWidth = dst[i].style.maxWidth = w;
+    });
+    ct.style.width = head.getBoundingClientRect().width + "px";
+    ct.style.transform = `translateX(${-t.scrollLeft}px)`;
+    f.style.left = r.left + "px";
+    f.style.width = r.width + "px";
+    f.style.top = Math.min(pin, r.bottom - h) + "px";
+  }
+}
+let stickyRaf = 0;
+const queueSticky = () => {
+  if (!stickyRaf) stickyRaf = requestAnimationFrame(() => { stickyRaf = 0; updateStickyHeads(); });
+};
+addEventListener("scroll", queueSticky, { capture: true, passive: true });   // capture：表格横向滚动、预览区滚动也收得到
+addEventListener("resize", queueSticky);
+addEventListener("hashchange", () => setTimeout(queueSticky, 0));
 
 // ---------- routing ----------
 window.addEventListener("hashchange", () => route());
